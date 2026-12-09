@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iVNC · Focus design prototype</title>
+<style>
+
+:root {
+  color-scheme:dark;
+  --bg:#101318;
+  --surface:#1a2028;
+  --raised:#242c36;
+  --line:#374350;
+  --muted:#aeb9c8;
+  --text:#f3f6fa;
+  --accent:#b7d4ff;
+  --ink:#112541;
+  --danger:#ffb4ae
+}
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0;
+  background:#090c10;
+  color:var(--text);
+  font:15px system-ui,sans-serif
+}
+button,input,select {
+  font:inherit
+}
+button {
+  color:inherit;
+  border:0;
+  background:var(--raised);
+  border-radius:14px;
+  min-height:48px;
+  padding:0 16px;
+  cursor:pointer
+}
+button:hover {
+  filter:brightness(1.14)
+}
+button:focus-visible,input:focus-visible,select:focus-visible {
+  outline:3px solid var(--accent);
+  outline-offset:3px
+}
+button:disabled {
+  opacity:.5;
+  cursor:default
+}
+.primary {
+  background:var(--accent);
+  color:var(--ink);
+  font-weight:650
+}
+.quiet {
+  background:transparent
+}
+.danger {
+  color:var(--danger)
+}
+.muted,small {
+  color:var(--muted)
+}
+small {
+  font-size:12px
+}
+h1,h2,h3,p {
+  margin:0
+}
+h1 {
+  font-size:30px;
+  letter-spacing:-1px
+}
+h2 {
+  font-size:23px;
+  letter-spacing:-.5px
+}
+h3 {
+  font-size:16px
+}
+.lab {
+  max-width:1120px;
+  margin:auto;
+  padding:28px;
+  display:grid;
+  grid-template-columns:300px 1fr;
+  gap:48px
+}
+.notes {
+  padding-top:20px
+}
+.notes p {
+  line-height:1.65;
+  margin:16px 0;
+  color:var(--muted)
+}
+.notes button {
+  margin:5px 4px 5px 0
+}
+.badge {
+  font-size:11px;
+  letter-spacing:2px;
+  color:var(--accent);
+  margin-bottom:16px
+}
+.device-wrap {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:850px
+}
+.device {
+  position:relative;
+  width:390px;
+  height:844px;
+  border:1px solid #485362;
+  border-radius:34px;
+  overflow:hidden;
+  background:var(--bg);
+  box-shadow:0 28px 70px #0008;
+  flex-shrink:0
+}
+.device.landscape {
+  width:740px;
+  height:390px
+}
+.system {
+  height:36px;
+  padding:9px 22px;
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  letter-spacing:.5px
+}
+.home {
+  height:calc(100% - 36px);
+  padding:24px;
+  overflow:auto
+}
+.home h1 {
+  margin:32px 0 10px
+}
+.card {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:20px;
+  margin:28px 0 16px
+}
+.mac-icon {
+  width:56px;
+  height:56px;
+  border-radius:18px;
+  background:#293b52;
+  display:grid;
+  place-items:center;
+  color:var(--accent);
+  margin-bottom:24px
+}
+.card h2 {
+  margin-bottom:6px
+}
+.card .primary {
+  width:100%;
+  margin-top:26px
+}
+.row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.stack {
+  display:flex;
+  flex-direction:column;
+  gap:6px
+}
+.secure {
+  display:flex;
+  gap:9px;
+  align-items:center;
+  font-size:12px;
+  color:var(--muted);
+  margin:14px 0 28px
+}
+.wide {
+  width:100%
+}
+.divider {
+  border-top:1px solid var(--line);
+  margin:18px 0
+}
+.viewer {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  background:#1e3248;
+  display:none;
+  touch-action:none
+}
+.wallpaper {
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 90% 15%,#929aa6 0,transparent 44%),radial-gradient(ellipse at 0 90%,#7193a4,transparent 50%),linear-gradient(130deg,#29465a,#536477 65%,#333947)
+}
+.desktopbar {
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:20px;
+  background:#1a273588;
+  display:flex;
+  justify-content:space-between;
+  padding:3px 9px;
+  font-size:8px
+}
+.desktopwindow {
+  position:absolute;
+  left:8%;
+  top:29%;
+  width:84%;
+  height:34%;
+  background:#f1f1ef;
+  color:#27313b;
+  box-shadow:0 12px 40px #0004;
+  border-radius:8px;
+  overflow:hidden;
+  pointer-events:none
+}
+.windowhead {
+  background:#e3e4e3;
+  padding:9px 12px;
+  font-size:9px
+}
+.windowbody {
+  display:grid;
+  grid-template-columns:24% 1fr;
+  height:100%;
+  font-size:9px
+}
+.sidebar {
+  background:#e3e9ed;
+  padding:13px 8px;
+  line-height:2.5
+}
+.document {
+  padding:15px
+}
+.document h3 {
+  font-size:13px;
+  margin-bottom:12px
+}
+.document p {
+  font-size:10px;
+  line-height:1.7
+}
+.desktopdock {
+  position:absolute;
+  bottom:24%;
+  left:22%;
+  right:22%;
+  background:#ffffff30;
+  padding:6px;
+  border-radius:12px;
+  display:flex;
+  gap:7px;
+  justify-content:center
+}
+.app-tile {
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  background:#c6d5d7
+}
+.app-tile:nth-child(2) {
+  background:#a8c7f5
+}
+.app-tile:nth-child(3) {
+  background:#dbc89c
+}
+.cursor {
+  position:absolute;
+  top:48%;
+  left:58%;
+  width:20px;
+  height:24px;
+  color:white;
+  filter:drop-shadow(1px 1px 1px #111)
+}
+.quick {
+  position:absolute;
+  right:16px;
+  bottom:28px;
+  display:flex;
+  gap:8px;
+  z-index:3;
+  background:#161c24ed;
+  padding:4px;
+  border:1px solid #53606e;
+  border-radius:20px;
+  box-shadow:0 6px 22px #0005
+}
+.quick button {
+  width:48px;
+  padding:0;
+  background:transparent;
+  display:grid;
+  place-items:center
+}
+.quick button[aria-expanded=true] {
+  background:#37485e;
+  color:var(--accent)
+}
+svg.icon {
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round
+}
+.shade {
+  position:absolute;
+  inset:0;
+  background:#0006;
+  z-index:4;
+  display:none
+}
+.sheet {
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-bottom:0;
+  border-radius:28px 28px 0 0;
+  padding:10px 20px 26px;
+  max-height:93%;
+  overflow:auto;
+  z-index:5;
+  display:none
+}
+.handle {
+  width:32px;
+  height:4px;
+  border-radius:2px;
+  background:#596573;
+  margin:0 auto 12px
+}
+.sheetheader {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px
+}
+.sheetheader button {
+  padding:0;
+  width:48px;
+  background:transparent
+}
+.section {
+  font-size:12px;
+  color:var(--muted);
+  margin:20px 0 10px
+}
+.segment {
+  display:flex;
+  background:#11171e;
+  border:1px solid var(--line);
+  padding:4px;
+  border-radius:17px;
+  gap:4px
+}
+.segment button {
+  flex:1;
+  padding:0 8px;
+  background:transparent;
+  font-size:14px
+}
+.segment button.active {
+  background:#394d67;
+  color:#e6f0ff
+}
+.helptext {
+  font-size:12px;
+  line-height:1.5;
+  color:var(--muted);
+  margin:10px 0
+}
+.zoom {
+  display:grid;
+  grid-template-columns:48px 1fr 48px 68px;
+  gap:6px;
+  align-items:center
+}
+.zoom span {
+  text-align:center;
+  font-variant-numeric:tabular-nums
+}
+.zoom button {
+  padding:0
+}
+.item {
+  width:100%;
+  background:transparent;
+  border-radius:10px;
+  text-align:left;
+  padding:10px 0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between
+}
+.item .icon {
+  width:20px
+}
+.switch {
+  width:42px;
+  height:26px;
+  background:#586372;
+  border-radius:20px;
+  padding:3px;
+  display:inline-block;
+  flex-shrink:0
+}
+.switch:before {
+  content:'';
+  display:block;
+  width:20px;
+  height:20px;
+  background:white;
+  border-radius:50%
+}
+.switch.on {
+  background:var(--accent)
+}
+.switch.on:before {
+  transform:translateX(16px);
+  background:var(--ink)
+}
+.grid2 {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px
+}
+.grid2 button {
+  font-size:13px;
+  text-align:left;
+  padding:12px;
+  display:flex;
+  align-items:center;
+  gap:9px
+}
+input,select {
+  width:100%;
+  color:var(--text);
+  background:#11171e;
+  border:1px solid #53606e;
+  border-radius:12px;
+  min-height:52px;
+  padding:12px;
+  margin-top:6px
+}
+input[type=range] {
+  padding:0;
+  min-height:32px;
+  accent-color:var(--accent)
+}
+input[type=checkbox] {
+  width:22px;
+  min-height:22px;
+  margin:0;
+  accent-color:var(--accent)
+}
+label {
+  display:block;
+  font-size:13px;
+  color:var(--muted);
+  margin:14px 0
+}
+.check {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px
+}
+.sheetfooter {
+  display:flex;
+  gap:8px;
+  margin-top:22px
+}
+.sheetfooter button {
+  flex:1
+}
+.dock {
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  z-index:3;
+  background:#141b24;
+  display:none;
+  border-top:1px solid #53606e
+}
+.dockhead {
+  display:flex;
+  align-items:center;
+  padding:5px 8px;
+  gap:6px
+}
+.dockhead span {
+  flex:1;
+  font-size:12px;
+  color:var(--muted);
+  padding-left:8px
+}
+.dockhead button {
+  font-size:12px;
+  padding:0 10px;
+  background:transparent
+}
+.keyrow {
+  display:flex;
+  padding:4px 8px;
+  gap:4px;
+  overflow:auto
+}
+.keyrow button {
+  flex-shrink:0;
+  min-width:48px;
+  padding:0 8px;
+  border-radius:9px;
+  font-size:12px
+}
+.keyrow button.selected {
+  background:var(--accent);
+  color:var(--ink);
+  box-shadow:inset 0 -3px #719edb
+}
+.arrows {
+  justify-content:center
+}
+.arrows button {
+  width:calc(25% - 4px)
+}
+.ime {
+  background:#202832;
+  padding:8px 5px 26px
+}
+.ime .keyrow {
+  padding:3px 0;
+  justify-content:center;
+  gap:4px
+}
+.ime button {
+  min-width:0;
+  min-height:40px;
+  flex:1;
+  padding:0;
+  font-size:13px;
+  background:#38424e;
+  border-radius:6px
+}
+.ime small {
+  display:block;
+  text-align:center;
+  font-size:10px;
+  margin-bottom:8px
+}
+.toast {
+  position:absolute;
+  top:42px;
+  left:20px;
+  right:20px;
+  padding:13px 16px;
+  background:#222e3df5;
+  border:1px solid #53606e;
+  border-radius:16px;
+  z-index:10;
+  display:none;
+  font-size:13px;
+  line-height:1.45
+}
+.gesture {
+  background:#11171e;
+  padding:14px;
+  border-radius:14px;
+  margin:8px 0
+}
+.gesture p {
+  font-size:13px;
+  line-height:1.6;
+  margin-top:6px;
+  color:var(--muted)
+}
+.statuspill {
+  position:absolute;
+  top:28px;
+  left:16px;
+  background:#19232ce8;
+  border:1px solid #53606e;
+  border-radius:16px;
+  padding:9px 13px;
+  font-size:12px;
+  z-index:3;
+  display:none
+}
+.landscape .sheet {
+  left:auto;
+  width:360px;
+  top:0;
+  border-radius:24px 0 0 24px;
+  max-height:100%;
+  border-bottom:1px solid var(--line)
+}
+.landscape .desktopwindow {
+  left:22%;
+  top:15%;
+  width:56%;
+  height:65%
+}
+.landscape .desktopdock {
+  bottom:5%;
+  left:36%;
+  right:36%
+}
+.landscape .dock {
+  left:auto;
+  width:390px
+}
+.landscape .home {
+  padding:12px 24px
+}
+.landscape .home h1 {
+  margin:0
+}
+.landscape .card {
+  margin:10px 0;
+  padding:16px
+}
+.landscape .mac-icon {
+  display:none
+}
+.landscape .card .primary {
+  margin-top:12px
+}
+.landscape .secure {
+  margin:10px 0
+}
+.landscape .home>p:last-child {
+  display:none
+}
+@media(max-width:1000px) {
+  .lab {
+  display:block
+}
+.notes {
+  max-width:650px;
+  margin:auto
+}
+.device-wrap {
+  min-height:900px;
+  overflow:auto;
+  justify-content:flex-start;
+  padding:24px 0
+}
+.device {
+  margin:auto
+}
+
+}
+@media(max-width:450px) {
+  .lab {
+  padding:16px
+}
+.device {
+  width:100%;
+  height:820px;
+  border-radius:24px
+}
+.device-wrap {
+  min-height:850px
+}
+.notes p {
+  font-size:14px
+}
+
+}
+
+
+</style>
+<body>
+<svg style="display:none" aria-hidden="true">
+<defs>
+<symbol id="icon-monitor" viewBox="0 0 24 24">
+<rect x="3" y="4" width="18" height="13" rx="2"/>
+<path d="M8 21h8m-4-4v4"/>
+</symbol>
+<symbol id="icon-keyboard" viewBox="0 0 24 24">
+<rect x="2" y="5" width="20" height="14" rx="3"/>
+<path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/>
+</symbol>
+<symbol id="icon-options" viewBox="0 0 24 24">
+<path d="M4 7h16M4 17h16"/>
+<circle cx="9" cy="7" r="3" fill="#1a2028"/>
+<circle cx="15" cy="17" r="3" fill="#1a2028"/>
+</symbol>
+<symbol id="icon-close" viewBox="0 0 24 24">
+<path d="m6 6 12 12M18 6 6 18"/>
+</symbol>
+<symbol id="icon-arrow" viewBox="0 0 24 24">
+<path d="M5 12h14m-6-6 6 6-6 6"/>
+</symbol>
+<symbol id="icon-up" viewBox="0 0 24 24">
+<path d="M12 19V5m-6 6 6-6 6 6"/>
+</symbol>
+<symbol id="icon-lock" viewBox="0 0 24 24">
+<rect x="5" y="10" width="14" height="11" rx="3"/>
+<path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+</symbol>
+<symbol id="icon-minus" viewBox="0 0 24 24">
+<path d="M5 12h14"/>
+</symbol>
+<symbol id="icon-plus" viewBox="0 0 24 24">
+<path d="M5 12h14M12 5v14"/>
+</symbol>
+<symbol id="icon-refresh" viewBox="0 0 24 24">
+<path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/>
+</symbol>
+<symbol id="icon-down" viewBox="0 0 24 24">
+<path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/>
+</symbol>
+</defs>
+</svg>
+<main class="lab">
+<aside class="notes">
+<div class="badge">iVNC / FOCUS CONCEPT</div>
+<h1>Your Mac.<br>Your whole screen.</h1>
+<p>A quieter native interface. Three controls stay within reach: input mode, Keyboard and Options. The remaining screen stays available for the desktop.</p>
+<div>
+<button onclick="home()">Saved connection</button>
+<button onclick="connect()">Viewer</button>
+<button onclick="connect();openPanel('options')">Options</button>
+<button onclick="connect();toggleKeyboard()">Keyboard</button>
+<button onclick="connect();fail()">Connection lost</button>
+<button onclick="rotate()">Rotate preview</button>
+</div>
+<p>Interactive design review with fictional connection details and an illustrated desktop. No connection, clipboard, network, persistence or native input is used.</p>
+<p>Try switching input mode, zooming, enabling drag lock, opening more keys, editing the saved connection, or recovering from an error. Arrow keys visibly repeat while held.</p>
+<small>Native implementation: Android Views + existing session/input engine. Portrait baseline 390 × 844; horizontal layout demonstrates inset-aware side panels.</small>
+</aside>
+<div class="device-wrap">
+<section class="device" id="device" aria-label="iVNC mobile prototype">
+<div class="system">
+<span>9:41</span>
+<span>Android · 84%</span>
+</div>
+<div id="home" class="home">
+<div class="badge">iVNC</div>
+<h1>Your Mac, anywhere.</h1>
+<p class="muted">Pick up where you left off.</p>
+<div class="card">
+<div class="mac-icon">
+<svg class="icon">
+<use href="#icon-monitor"/>
+</svg>
+</div>
+<div class="row">
+<h2 id="homehost">studio-mac.local</h2>
+<button class="quiet" onclick="openPanel('edit')" aria-label="Edit saved connection">Edit</button>
+</div>
+<p class="muted" id="homeuser">alex · Standard</p>
+<div class="secure">
+<svg class="icon" style="width:16px;height:16px">
+<use href="#icon-lock"/>
+</svg>
+<span id="savedlabel">Login saved securely on this device</span>
+</div>
+<button class="primary" onclick="connect()">Connect to Mac</button>
+</div>
+<button class="quiet wide" onclick="openPanel('help')">How to control your Mac</button>
+<p style="font-size:12px;line-height:1.6;color:var(--muted);margin-top:28px">One saved connection. Edit these details to connect to a different Mac.</p>
+</div>
+<div class="viewer" id="viewer">
+<div class="wallpaper">
+</div>
+<div class="desktopbar">
+<span>Demo desktop &nbsp; File &nbsp; Edit &nbsp; View</span>
+<span>Thu 9:41</span>
+</div>
+<div class="desktopwindow">
+<div class="windowhead">● &nbsp; ● &nbsp; ● &nbsp; &nbsp; Project notes</div>
+<div class="windowbody">
+<div class="sidebar">Overview<br>Ideas<br>Archive</div>
+<div class="document">
+<h3>A little room to think.</h3>
+<p>Sketch the next idea.<br>Keep the useful details close.<br>Make space for what matters.</p>
+<div style="height:5px;width:83%;background:#d3dbdf;margin-top:18px">
+</div>
+<div style="height:5px;width:62%;background:#d3dbdf;margin-top:8px">
+</div>
+</div>
+</div>
+</div>
+<div class="desktopdock">
+<div class="app-tile">
+</div>
+<div class="app-tile">
+</div>
+<div class="app-tile">
+</div>
+<div class="app-tile">
+</div>
+</div>
+<svg class="cursor" viewBox="0 0 20 24">
+<path d="M2 2v18l5-5 4 7 3-2-4-7h7Z" fill="white" stroke="#182637"/>
+</svg>
+<button id="dragbadge" class="statuspill" onclick="toggleDrag()">Drag lock on · Release</button>
+<div class="quick" id="quick">
+<button id="modebutton" onclick="setMode(!direct)" aria-label="Trackpad mode. Switch to direct touch" title="Switch input mode" style="width:auto;min-width:64px;font-size:12px;padding:0 10px">Trackpad</button>
+<button id="kbbutton" onclick="toggleKeyboard()" aria-label="Open keyboard" aria-expanded="false" title="Keyboard">
+<svg class="icon">
+<use href="#icon-keyboard"/>
+</svg>
+</button>
+<button onclick="openPanel('options')" aria-label="Viewer options" title="Options">
+<svg class="icon">
+<use href="#icon-options"/>
+</svg>
+</button>
+</div>
+<div class="dock" id="dock">
+<div class="dockhead">
+<span>Remote keyboard</span>
+<button onclick="moreKeys()" id="morebutton" aria-expanded="false">More keys</button>
+<button onclick="toggleKeyboard()">Hide</button>
+</div>
+<div class="keyrow" id="modifiers">
+<button onclick="modifier(this)">Ctrl</button>
+<button onclick="modifier(this)">Alt</button>
+<button onclick="modifier(this)">Cmd</button>
+<button onclick="modifier(this)">Shift</button>
+</div>
+<div class="keyrow arrows">
+<button data-key="Left" aria-label="Left arrow, hold to repeat">
+<svg class="icon" style="transform:rotate(180deg)">
+<use href="#icon-arrow"/>
+</svg>
+</button>
+<button data-key="Up" aria-label="Up arrow, hold to repeat">
+<svg class="icon">
+<use href="#icon-up"/>
+</svg>
+</button>
+<button data-key="Down" aria-label="Down arrow, hold to repeat">
+<svg class="icon" style="transform:rotate(180deg)">
+<use href="#icon-up"/>
+</svg>
+</button>
+<button data-key="Right" aria-label="Right arrow, hold to repeat">
+<svg class="icon">
+<use href="#icon-arrow"/>
+</svg>
+</button>
+</div>
+<div class="keyrow" id="extras" style="display:none">
+</div>
+<div class="ime">
+<small>Illustrated Android keyboard · real app uses your keyboard</small>
+<div class="keyrow" id="ime1">
+</div>
+<div class="keyrow" id="ime2">
+</div>
+<div class="keyrow" id="ime3">
+</div>
+<div class="keyrow">
+<button onclick="key('Space')" style="flex:5">space</button>
+<button onclick="key('Enter')">return</button>
+</div>
+</div>
+</div>
+</div>
+<div class="shade" id="shade" onclick="closePanel()">
+</div>
+<section class="sheet" id="options" role="dialog" aria-modal="true" aria-label="Viewer options">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<div>
+<h2>Viewer options</h2>
+<small id="sessionlabel">Connected · Standard</small>
+</div>
+<button onclick="closePanel()" aria-label="Close options">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<div class="section">Input</div>
+<div class="segment">
+<button id="pad" class="active" onclick="setMode(false)" aria-pressed="true">Trackpad</button>
+<button id="touch" onclick="setMode(true)" aria-pressed="false">Direct touch</button>
+</div>
+<p class="helptext" id="modehelp">Move anywhere on the screen to move the pointer.</p>
+<button class="item" onclick="toggleDrag()" aria-pressed="false" id="dragrow">
+<span>Drag lock</span>
+<span class="switch" id="dragswitch">
+</span>
+</button>
+<div class="section">View</div>
+<div class="zoom">
+<button onclick="zoom(-25)" aria-label="Zoom out">
+<svg class="icon">
+<use href="#icon-minus"/>
+</svg>
+</button>
+<span id="zoomlabel">Fit</span>
+<button onclick="zoom(25)" aria-label="Zoom in">
+<svg class="icon">
+<use href="#icon-plus"/>
+</svg>
+</button>
+<button onclick="zoom(0)">Fit</button>
+</div>
+<button class="item" onclick="openPanel('scroll')">
+<span>Scroll sensitivity</span>
+<span class="muted" id="scrollvalue">8×</span>
+</button>
+<div class="section">Clipboard</div>
+<div class="grid2">
+<button onclick="notice('Demo: phone clipboard sent to Mac. No clipboard was accessed.')">
+<svg class="icon">
+<use href="#icon-up"/>
+</svg>Send to Mac</button>
+<button onclick="notice('Demo: Mac clipboard copied to phone. No clipboard was accessed.')">
+<svg class="icon">
+<use href="#icon-down"/>
+</svg>Get from Mac</button>
+</div>
+<div class="divider">
+</div>
+<button class="item" onclick="notice('Demo: requesting a fresh desktop frame.')">
+<span>Refresh desktop</span>
+<svg class="icon">
+<use href="#icon-refresh"/>
+</svg>
+</button>
+<button class="item" onclick="openPanel('help')">Gesture guide</button>
+<button class="item" onclick="openPanel('details')">Connection &amp; advanced</button>
+<button class="item danger" onclick="disconnect()">Disconnect</button>
+</section>
+<section class="sheet" id="edit" role="dialog" aria-modal="true" aria-label="Connection details">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Connect to your Mac</h2>
+<button onclick="closePanel()" aria-label="Close connection details">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<p class="helptext">Use your Mac’s Screen Sharing address and login.</p>
+<label>Mac address<input id="host" value="studio-mac.local" autocomplete="off">
+</label>
+<label>Mac username<input id="user" value="alex" autocomplete="off">
+</label>
+<label>Password<input type="password" id="password" placeholder="Saved password" autocomplete="off">
+</label>
+<p class="helptext">Leave blank to reuse the saved password for this Mac and username.</p>
+<label>Display mode<select id="quality">
+<option>Standard · Current Mac desktop</option>
+<option>High Performance · Virtual desktop (Preview)</option>
+</select>
+</label>
+<p class="helptext">Standard shows the current Mac desktop. High Performance creates a separate 1920 × 1080 virtual desktop; audio is unavailable. A mode change reconnects the session. If High Performance fails, choose Standard.</p>
+<label class="check">
+<input id="remember" type="checkbox" checked>Remember connection securely</label>
+<button class="item" onclick="document.getElementById('advancedfields').hidden=!document.getElementById('advancedfields').hidden">Advanced connection settings</button>
+<div id="advancedfields" hidden>
+<label>Port<input id="port" type="number" min="1" max="65535" value="5900">
+</label>
+<label class="check">
+<input type="checkbox" id="compat" onchange="document.getElementById('quality').disabled=this.checked">Compatibility mode (Standard only)</label>
+</div>
+<p class="helptext" id="formerror" role="alert">
+</p>
+<div class="sheetfooter">
+<button onclick="closePanel()">Cancel</button>
+<button class="primary" onclick="saveConnection()">Connect</button>
+</div>
+<button class="quiet danger wide" onclick="openPanel('forget')" id="forgetbutton" style="margin-top:12px">Forget saved connection</button>
+</section>
+<section class="sheet" id="help" role="dialog" aria-modal="true" aria-label="Gesture guide">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Gesture guide</h2>
+<button onclick="closePanel()" aria-label="Close guide">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<div class="gesture">
+<h3>Trackpad</h3>
+<p>Slide one finger anywhere to move the pointer. Tap to click. Double-tap and hold the second tap to drag; lift to release.</p>
+</div>
+<div class="gesture">
+<h3>Direct touch</h3>
+<p>Tap the desktop target directly. Slide one finger to drag or select text. Switch modes in Viewer options.</p>
+</div>
+<div class="gesture">
+<h3>Both modes</h3>
+<p>Two fingers scroll. Two-finger tap right-clicks. Pinch to zoom. Use Fit in options to see the whole desktop.</p>
+</div>
+<div class="gesture">
+<h3>Long selections</h3>
+<p>Enable Drag lock in options. Move, lift and reposition without releasing. Tap the visible Release control to finish.</p>
+</div>
+<p class="helptext">In trackpad mode, the zoomed view follows your pointer near its edges. Keyboard modifiers apply to the next key; hold an arrow to repeat.</p>
+<button class="primary wide" onclick="backOptions()">Done</button>
+</section>
+<section class="sheet" id="scroll" role="dialog" aria-modal="true" aria-label="Scroll sensitivity">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Scroll sensitivity</h2>
+<button onclick="backOptions()" aria-label="Cancel scroll settings">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<label id="speedlabel">Scroll speed: 8×</label>
+<input id="speed" type="range" min="1" max="24" value="8" oninput="document.getElementById('speedlabel').textContent='Scroll speed: '+this.value+'×'">
+<p class="helptext">Higher values scroll farther for the same two-finger movement. Pointer speed stays the same.</p>
+<div class="sheetfooter">
+<button onclick="backOptions()">Cancel</button>
+<button class="primary" onclick="saveSpeed()">Save</button>
+</div>
+</section>
+<section class="sheet" id="details" role="dialog" aria-modal="true" aria-label="Connection and advanced">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Connection</h2>
+<button onclick="backOptions()" aria-label="Back to options">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<p id="detailhost">studio-mac.local</p>
+<p class="helptext">Display mode changes apply when you reconnect.</p>
+<button class="wide" onclick="openPanel('edit')">Edit connection</button>
+<div class="section">Advanced</div>
+<button class="item" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');notice('Demo: pipeline preference toggled for this connection.')" aria-pressed="true">Pipeline updates <span class="muted">Toggle</span>
+</button>
+<button class="item" onclick="openPanel('diagnostics')">Connection log</button>
+</section>
+<section class="sheet" id="diagnostics" role="dialog" aria-modal="true" aria-label="Connection log">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Connection log</h2>
+<button onclick="openPanel('details')" aria-label="Back to connection">
+<svg class="icon">
+<use href="#icon-close"/>
+</svg>
+</button>
+</div>
+<p class="helptext" id="log">Synthetic design demo<br>Connected · Standard<br>Desktop ready<br>No real session or owner data</p>
+<div class="grid2">
+<button onclick="notice('Demo: log copy requested. No clipboard was accessed.')">Copy log</button>
+<button onclick="document.getElementById('log').textContent='Log cleared'">Clear log</button>
+</div>
+</section>
+<section class="sheet" id="failure" role="dialog" aria-modal="true" aria-label="Connection lost">
+<div class="handle">
+</div>
+<div class="sheetheader">
+<h2>Connection lost</h2>
+</div>
+<p class="helptext">Your Mac stopped responding. Check that it is awake and reachable, then try again.</p>
+<div class="sheetfooter">
+<button onclick="openPanel('edit')">Edit connection</button>
+<button class="primary" onclick="connect()">Reconnect</button>
+</div>
+<button class="quiet wide" onclick="home()" style="margin-top:8px">Back to connection</button>
+</section>
+<section class="sheet" id="forget" role="dialog" aria-modal="true" aria-label="Forget connection">
+<div class="handle">
+</div>
+<h2>Forget this connection?</h2>
+<p class="helptext">Disconnect and remove the saved login from this device. This does not change your Mac.</p>
+<div class="sheetfooter">
+<button onclick="openPanel('edit')">Cancel</button>
+<button class="danger" onclick="forget()">Forget</button>
+</div>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite">
+</div>
+</section>
+</div>
+</main>
+<script>
+
+const $=id=>document.getElementById(id);
+let viewing=false,kb=false,direct=false,drag=false,z=100,speed=8,saved=true,previousFocus,toastTimer,repeatDelay,repeatTimer,keyCount=0;
+
+
+function notice(t){$('toast').textContent=t;
+$('toast').style.display='block';
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>$('toast').style.display='none',2800)}
+
+function closePanel(){document.querySelectorAll('.sheet').forEach(e=>e.style.display='none');
+$('shade').style.display='none';
+if(previousFocus?.isConnected)previousFocus.focus();
+}
+
+function openPanel(id){stopRepeat();
+previousFocus=document.activeElement;
+closePanel();
+if(kb){kb=false;
+renderKeyboard()}$('shade').style.display='block';
+$(id).style.display='block';
+$(id).scrollTop=0;
+$(id).querySelector('button,input,select')?.focus();
+if(id==='scroll'){$('speed').value=speed;
+$('speedlabel').textContent='Scroll speed: '+speed+'×'}}
+
+function home(){stopRepeat();
+closePanel();
+viewing=false;
+kb=false;
+renderKeyboard();
+$('viewer').style.display='none';
+$('home').style.display='block'}
+
+function connect(){closePanel();
+viewing=true;
+kb=false;
+renderKeyboard();
+$('viewer').style.display='block';
+$('home').style.display='none';
+$('sessionlabel').textContent='Connected · '+($('quality').selectedIndex?'High Performance':'Standard');
+notice('Connected · '+(direct?'Direct touch':'Trackpad')+' · Mode, keyboard and options at bottom right')}
+
+function disconnect(){home();
+notice('Disconnected. Automatic return reconnect is off.')}
+function fail(){kb=false;
+renderKeyboard();
+drag=false;
+renderDrag();
+openPanel('failure')}
+
+function toggleKeyboard(){stopRepeat();
+kb=!kb;
+closePanel();
+renderKeyboard();
+if(kb)notice('Modifiers apply to your next key. Hold arrows to repeat.');
+else document.querySelectorAll('#modifiers button').forEach(b=>b.classList.remove('selected'))}
+
+function renderKeyboard(){$('dock').style.display=kb?'block':'none';
+$('quick').style.bottom=kb?($('dock').offsetHeight+12)+'px':'28px';
+$('kbbutton').setAttribute('aria-expanded',kb);
+$('kbbutton').setAttribute('aria-label',kb?'Hide keyboard':'Open keyboard')}
+
+function moreKeys(){const show=$('extras').style.display==='none';
+$('extras').style.display=show?'flex':'none';
+$('morebutton').setAttribute('aria-expanded',show);
+renderKeyboard()}
+
+function setMode(d){direct=d;
+drag=false;
+renderDrag();
+$('modebutton').textContent=d?'Touch':'Trackpad';
+$('modebutton').setAttribute('aria-label',d?'Direct touch mode. Switch to trackpad':'Trackpad mode. Switch to direct touch');
+$('pad').classList.toggle('active',!d);
+$('touch').classList.toggle('active',d);
+$('pad').setAttribute('aria-pressed',!d);
+$('touch').setAttribute('aria-pressed',d);
+$('modehelp').textContent=d?'Tap the target directly. Slide one finger to drag.':'Move anywhere on the screen to move the pointer.';
+notice(d?'Direct touch · tap targets directly':'Trackpad · move anywhere to control the pointer')}
+
+function toggleDrag(){drag=!drag;
+renderDrag();
+if(drag){closePanel();
+notice('Drag lock on. Tap Release to finish.')}}
+function renderDrag(){$('dragswitch').classList.toggle('on',drag);
+$('dragrow').setAttribute('aria-pressed',drag);
+$('dragbadge').style.display=drag?'block':'none'}
+
+function zoom(delta){z=delta?Math.max(100,Math.min(300,z+delta)):100;
+$('zoomlabel').textContent=z===100?'Fit':z+'%';
+$('desktopwindow').style.transform='scale('+(z/100)+')';
+notice(z===100?'Fit desktop':'Zoom '+z+'% · illustrative preview')}
+
+function backOptions(){viewing?openPanel('options'):closePanel()}
+function saveSpeed(){speed=+$('speed').value;
+$('scrollvalue').textContent=speed+'×';
+backOptions()}
+
+function saveConnection(){const host=$('host').value.trim(),user=$('user').value.trim(),port=+$('port').value;
+if(!host||!user||(!saved&&!$('password').value)||!Number.isInteger(port)||port<1||port>65535){$('formerror').textContent='Enter a Mac address, username, password and a valid port (1–65535).';
+return}if(saved&&(host!=='studio-mac.local'||user!=='alex')&&!$('password').value){$('formerror').textContent='Enter the password for this Mac and username.';
+return}$('formerror').textContent='';
+$('homehost').textContent=host;
+$('detailhost').textContent=host;
+$('homeuser').textContent=user+' · '+$('quality').value;
+saved=$('remember').checked;
+$('savedlabel').textContent=saved?'Login saved securely on this device':'Login is not saved';
+$('password').value='';
+connect()}
+
+function forget(){saved=false;
+$('host').value='';
+$('user').value='';
+$('password').value='';
+$('password').placeholder='Mac password';
+$('remember').checked=false;
+$('forgetbutton').hidden=true;
+home();
+$('homehost').textContent='Connect your Mac';
+$('homeuser').textContent='Set up Screen Sharing access';
+$('savedlabel').textContent='No saved connection';
+document.querySelector('.card .primary').onclick=()=>openPanel('edit');
+notice('Saved connection removed from this demo.')}
+
+function rotate(){$('device').classList.toggle('landscape');
+renderKeyboard()}
+
+function modifier(b){b.classList.toggle('selected');
+b.setAttribute('aria-pressed',b.classList.contains('selected'))}
+function key(k){const mods=[...document.querySelectorAll('#modifiers .selected')].map(b=>b.textContent);
+notice('Demo key: '+[...mods,k].join(' + '));
+document.querySelectorAll('#modifiers button').forEach(b=>{b.classList.remove('selected');
+b.setAttribute('aria-pressed','false')})}
+['Esc','Tab','Enter','Backspace','Home','End','PgUp','PgDn','Delete',...Array.from({length:12},(_,i)=>'F'+(i+1))].forEach(t=>{const b=document.createElement('button');
+b.textContent=t;
+b.onclick=()=>key(t);
+$('extras').append(b)});
+
+['qwertyuiop','asdfghjkl','zxcvbnm'].forEach((s,i)=>[...s].forEach(t=>{const b=document.createElement('button');
+b.textContent=t;
+b.onclick=()=>key(t);
+$('ime'+(i+1)).append(b)}));
+
+let activeArrow=null,heldModifiers=[];
+
+function stopRepeat(){clearTimeout(repeatDelay);
+clearInterval(repeatTimer);
+activeArrow=null}document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{stopRepeat();
+activeArrow=b;
+heldModifiers=[...document.querySelectorAll('#modifiers .selected')].map(v=>v.textContent);
+keyCount=0;
+const pulse=()=>{keyCount++;
+notice('Demo: '+[...heldModifiers,b.dataset.key].join(' + ')+' × '+keyCount);
+document.querySelectorAll('#modifiers button').forEach(v=>v.classList.remove('selected'))}
+;
+pulse();
+repeatDelay=setTimeout(()=>repeatTimer=setInterval(pulse,45),400);
+e.preventDefault()});
+b.addEventListener('pointerleave',stopRepeat);
+b.addEventListener('click',e=>{if(e.detail===0)key(b.dataset.key)})});
+window.addEventListener('pointerup',stopRepeat);
+window.addEventListener('pointercancel',stopRepeat);
+window.addEventListener('blur',stopRepeat);
+document.addEventListener('visibilitychange',stopRepeat);
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('.sheet[style*="display: block"]'))closePanel();
+else if(kb)toggleKeyboard()}if(e.key==='Tab'){const panel=[...document.querySelectorAll('.sheet')].find(x=>x.style.display==='block');
+if(panel){const all=[...panel.querySelectorAll('button,input,select')].filter(x=>!x.disabled&&x.offsetParent!==null);
+if(e.shiftKey&&document.activeElement===all[0]){e.preventDefault();
+all.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===all.at(-1)){e.preventDefault();
+all[0].focus()}}}});
+
+$('viewer').addEventListener('pointerdown',e=>{if(e.target.closest('button,.dock'))return;
+const r=$('viewer').getBoundingClientRect();
+$('viewer').dataset.x=e.clientX;
+$('viewer').dataset.y=e.clientY;
+if(direct){$('viewer').querySelector('.cursor').style.left=(e.clientX-r.left)+'px';
+$('viewer').querySelector('.cursor').style.top=(e.clientY-r.top)+'px'}});
+$('viewer').addEventListener('pointermove',e=>{if(!e.buttons||e.target.closest('button,.dock')||direct)return;
+const c=$('viewer').querySelector('.cursor');
+c.style.left=Math.max(0,Math.min($('viewer').clientWidth-20,c.offsetLeft+e.clientX-(+$('viewer').dataset.x)))+'px';
+c.style.top=Math.max(20,Math.min($('viewer').clientHeight-24,c.offsetTop+e.clientY-(+$('viewer').dataset.y)))+'px';
+$('viewer').dataset.x=e.clientX;
+$('viewer').dataset.y=e.clientY});
+window.addEventListener('resize',renderKeyboard);
+
+
+</script>
+</body>
+</html>
