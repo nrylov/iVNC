@@ -506,23 +506,6 @@ label {
   display:none;
   border-top:1px solid #53606e
 }
-.dockhead {
-  display:flex;
-  align-items:center;
-  padding:5px 8px;
-  gap:6px
-}
-.dockhead span {
-  flex:1;
-  font-size:12px;
-  color:var(--muted);
-  padding-left:8px
-}
-.dockhead button {
-  font-size:12px;
-  padding:0 10px;
-  background:transparent
-}
 .keyrow {
   display:flex;
   padding:4px 8px;
@@ -540,12 +523,6 @@ label {
   background:var(--accent);
   color:var(--ink);
   box-shadow:inset 0 -3px #719edb
-}
-.arrows {
-  justify-content:center
-}
-.arrows button {
-  width:calc(25% - 4px)
 }
 .ime {
   background:#202832;
@@ -692,6 +669,37 @@ label {
 }
 
 
+
+/* Compact accessory row; visible caps are 32px, independent targets are 48px tall. */
+.accessory { display:flex; height:48px; align-items:center; gap:2px; padding:0 4px; border-bottom:1px solid var(--line); }
+.strip-wrap { flex:1; min-width:0; position:relative; padding-right:44px; }
+.strip { display:flex; overflow-x:auto; scrollbar-width:none; gap:2px; height:48px; align-items:center; scroll-behavior:smooth; touch-action:pan-x; }
+.strip::-webkit-scrollbar { display:none; }
+.strip button { flex:0 0 auto; min-width:44px; height:48px; min-height:48px; padding:8px 1px; background:transparent; border-radius:7px; }
+.strip button .cap { display:flex; align-items:center; justify-content:center; height:32px; min-width:42px; padding:0 8px; background:var(--raised); border-radius:6px; font-size:12px; }
+.strip button.selected .cap { background:var(--accent); color:var(--ink); box-shadow:inset 0 -2px #719edb; }
+.strip-next { position:absolute; right:0; top:0; width:44px; min-width:44px; padding:0; height:48px; min-height:48px; border-radius:0; background:linear-gradient(90deg,#141b24bb,#141b24); }
+.strip-next .icon { width:16px; }
+.extended-open { flex:0 0 82px; height:48px; padding:0 5px; border-radius:8px; background:#293b52; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:10px; color:var(--accent); }
+.extended-open .icon { width:21px; height:21px; }
+.strip-hide { flex:0 0 44px; width:44px; height:48px; padding:0; background:transparent; }
+.extended-head { display:flex; align-items:center; gap:4px; padding:4px 8px; }
+.extended-head h3 { flex:1; font-size:14px; }
+.extended-head button { font-size:12px; padding:0 10px; background:transparent; }
+.extended-head button:first-of-type { color:var(--accent); }
+.extended-tabs { display:flex; overflow-x:auto; gap:4px; padding:0 8px 4px; border-bottom:1px solid var(--line); }
+.extended-tabs button { flex-shrink:0; border-radius:10px; min-height:44px; padding:0 12px; background:transparent; font-size:12px; }
+.extended-tabs button[aria-selected=true] { color:var(--accent); background:#293b52; }
+.extended-modifiers { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:8px; }
+.extended-modifiers button { padding:0 8px; border-radius:9px; font-size:12px; }
+.extended-modifiers button.selected { background:var(--accent); color:var(--ink); }
+.extended-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0 8px; max-height:210px; overflow:auto; }
+.extended-grid button { padding:0 4px; border-radius:9px; font-size:12px; min-height:48px; }
+.extended-grid button .shortcut-detail { display:block; font-size:10px; color:var(--muted); }
+.extended-hint { font-size:11px; color:var(--muted); padding:10px 12px 18px; }
+.landscape .dock { width:100%; max-height:78%; overflow:auto; }
+.landscape .extended-grid { grid-template-columns:repeat(6,minmax(0,1fr)); max-height:150px; }
+@media (prefers-reduced-motion:reduce) { .strip { scroll-behavior:auto; } }
 </style>
 <body>
 <svg style="display:none" aria-hidden="true">
@@ -745,12 +753,13 @@ label {
 <button onclick="home()">Saved connection</button>
 <button onclick="connect()">Viewer</button>
 <button onclick="connect();openPanel('options')">Options</button>
-<button onclick="connect();toggleKeyboard()">Keyboard</button>
+<button onclick="connect();toggleKeyboard()">Typing + compact strip</button>
+<button onclick="connect();toggleKeyboard();setKeyboardPanel('extended')">Extended keyboard</button>
 <button onclick="connect();fail()">Connection lost</button>
 <button onclick="rotate()">Rotate preview</button>
 </div>
 <p>Interactive design review with fictional connection details and an illustrated desktop. No connection, clipboard, network, persistence or native input is used.</p>
-<p>Try switching input mode, zooming, enabling drag lock, opening more keys, editing the saved connection, or recovering from an error. Arrow keys visibly repeat while held.</p>
+<p>Try switching input mode, zooming, enabling drag lock, opening the extended keyboard, editing the saved connection, or recovering from an error. Arrow keys visibly repeat while held.</p>
 <small>Native implementation: Android Views + existing session/input engine. Portrait baseline 390 × 844; horizontal layout demonstrates inset-aware side panels.</small>
 </aside>
 <div class="device-wrap">
@@ -833,55 +842,36 @@ label {
 </svg>
 </button>
 </div>
-<div class="dock" id="dock">
-<div class="dockhead">
-<span>Remote keyboard</span>
-<button onclick="moreKeys()" id="morebutton" aria-expanded="false">More keys</button>
-<button onclick="toggleKeyboard()">Hide</button>
-</div>
-<div class="keyrow" id="modifiers">
-<button onclick="modifier(this)">Ctrl</button>
-<button onclick="modifier(this)">Alt</button>
-<button onclick="modifier(this)">Cmd</button>
-<button onclick="modifier(this)">Shift</button>
-</div>
-<div class="keyrow arrows">
-<button data-key="Left" aria-label="Left arrow, hold to repeat">
-<svg class="icon" style="transform:rotate(180deg)">
-<use href="#icon-arrow"/>
-</svg>
-</button>
-<button data-key="Up" aria-label="Up arrow, hold to repeat">
-<svg class="icon">
-<use href="#icon-up"/>
-</svg>
-</button>
-<button data-key="Down" aria-label="Down arrow, hold to repeat">
-<svg class="icon" style="transform:rotate(180deg)">
-<use href="#icon-up"/>
-</svg>
-</button>
-<button data-key="Right" aria-label="Right arrow, hold to repeat">
-<svg class="icon">
-<use href="#icon-arrow"/>
-</svg>
-</button>
-</div>
-<div class="keyrow" id="extras" style="display:none">
-</div>
-<div class="ime">
-<small>Illustrated Android keyboard · real app uses your keyboard</small>
-<div class="keyrow" id="ime1">
-</div>
-<div class="keyrow" id="ime2">
-</div>
-<div class="keyrow" id="ime3">
-</div>
-<div class="keyrow">
-<button onclick="key('Space')" style="flex:5">space</button>
-<button onclick="key('Enter')">return</button>
-</div>
-</div>
+<div class="dock" id="dock" aria-label="Remote keyboard">
+  <div id="typing-panel">
+    <div class="accessory">
+      <div class="strip-wrap">
+        <div class="strip" id="accessory-keys" role="toolbar" aria-label="Remote keys, scroll horizontally for more" tabindex="0"></div>
+        <button class="strip-next" onclick="scrollKeys()" aria-label="Show more remote keys"><svg class="icon"><use href="#icon-arrow"/></svg></button>
+      </div>
+      <button class="extended-open" onclick="setKeyboardPanel('extended')" aria-label="Open extended keyboard" aria-controls="extended-panel"><svg class="icon"><use href="#icon-keyboard"/></svg><span>Extended</span></button>
+      <button class="strip-hide" onclick="toggleKeyboard()" aria-label="Hide keyboard"><svg class="icon"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="ime">
+      <small>Illustrated phone keyboard · real app uses your keyboard</small>
+      <div class="keyrow" id="ime1"></div>
+      <div class="keyrow" id="ime2"></div>
+      <div class="keyrow" id="ime3"></div>
+      <div class="keyrow"><button onclick="key('Space')" style="flex:5">space</button><button onclick="key('Enter')">return</button></div>
+    </div>
+  </div>
+  <div id="extended-panel" hidden>
+    <div class="extended-head"><h3>Extended keyboard</h3><button onclick="setKeyboardPanel('typing')">ABC / Typing</button><button onclick="toggleKeyboard()">Hide</button></div>
+    <div class="extended-tabs" role="tablist" aria-label="Extended key groups">
+      <button id="tab-navigation" role="tab" aria-selected="true" aria-controls="extended-grid" onclick="extendedTab('navigation')">Navigation</button>
+      <button id="tab-function" role="tab" aria-selected="false" aria-controls="extended-grid" onclick="extendedTab('function')">F1–F12</button>
+      <button id="tab-shortcuts" role="tab" aria-selected="false" aria-controls="extended-grid" onclick="extendedTab('shortcuts')">Mac shortcuts</button>
+      <button id="tab-symbols" role="tab" aria-selected="false" aria-controls="extended-grid" onclick="extendedTab('symbols')">Symbols</button>
+    </div>
+    <div class="extended-modifiers" id="extended-modifiers" role="toolbar" aria-label="One-shot modifiers"></div>
+    <div id="extended-grid" class="extended-grid" role="tabpanel" aria-labelledby="tab-navigation"></div>
+    <p class="extended-hint">Modifiers apply to the next key. Hold arrows to repeat.</p>
+  </div>
 </div>
 </div>
 <div class="shade" id="shade" onclick="closePanel()">
@@ -1128,6 +1118,7 @@ function openPanel(id){stopRepeat();
 previousFocus=document.activeElement;
 closePanel();
 if(kb){kb=false;
+selectedModifiers.clear(); syncModifiers();
 renderKeyboard()}$('shade').style.display='block';
 $(id).style.display='block';
 $(id).scrollTop=0;
@@ -1139,6 +1130,7 @@ function home(){stopRepeat();
 closePanel();
 viewing=false;
 kb=false;
+selectedModifiers.clear(); syncModifiers();
 renderKeyboard();
 $('viewer').style.display='none';
 $('home').style.display='block'}
@@ -1154,30 +1146,49 @@ notice('Connected · '+(direct?'Direct touch':'Trackpad')+' · Mode, keyboard an
 
 function disconnect(){home();
 notice('Disconnected. Automatic return reconnect is off.')}
-function fail(){kb=false;
+function fail(){stopRepeat();
+selectedModifiers.clear(); syncModifiers();
+kb=false;
 renderKeyboard();
 drag=false;
 renderDrag();
 openPanel('failure')}
 
-function toggleKeyboard(){stopRepeat();
-kb=!kb;
-closePanel();
-renderKeyboard();
-if(kb)notice('Modifiers apply to your next key. Hold arrows to repeat.');
-else document.querySelectorAll('#modifiers button').forEach(b=>b.classList.remove('selected'))}
+function toggleKeyboard() {
+  stopRepeat();
+  kb = !kb;
+  closePanel();
+  if (kb) keyboardPanel = 'typing';
+  else { selectedModifiers.clear(); syncModifiers(); }
+  renderKeyboard();
+}
 
-function renderKeyboard(){$('dock').style.display=kb?'block':'none';
-$('quick').style.bottom=kb?($('dock').offsetHeight+12)+'px':'28px';
-$('kbbutton').setAttribute('aria-expanded',kb);
-$('kbbutton').setAttribute('aria-label',kb?'Hide keyboard':'Open keyboard')}
+let keyboardPanel = 'typing';
+const selectedModifiers = new Set();
+function renderKeyboard() {
+  $('dock').style.display = kb ? 'block' : 'none';
+  $('typing-panel').hidden = keyboardPanel !== 'typing';
+  $('extended-panel').hidden = keyboardPanel !== 'extended';
+  $('quick').style.bottom = kb ? ($('dock').offsetHeight + 12) + 'px' : '28px';
+  $('kbbutton').setAttribute('aria-expanded', kb);
+  $('kbbutton').setAttribute('aria-label', kb ? 'Hide keyboard' : 'Open keyboard');
+}
 
-function moreKeys(){const show=$('extras').style.display==='none';
-$('extras').style.display=show?'flex':'none';
-$('morebutton').setAttribute('aria-expanded',show);
-renderKeyboard()}
+function setKeyboardPanel(panel) {
+  stopRepeat();
+  keyboardPanel = panel;
+  renderKeyboard();
+  if (panel === 'extended') document.querySelector('.extended-tabs button[aria-selected=true]').focus();
+  else document.querySelector('.extended-open').focus();
+}
 
-function setMode(d){direct=d;
+function scrollKeys() {
+  const strip = $('accessory-keys');
+  strip.scrollBy({left: Math.max(100, strip.clientWidth - 44)});
+}
+
+function setMode(d){stopRepeat();
+direct=d;
 drag=false;
 renderDrag();
 $('modebutton').textContent=d?'Touch':'Trackpad';
@@ -1236,45 +1247,186 @@ notice('Saved connection removed from this demo.')}
 function rotate(){$('device').classList.toggle('landscape');
 renderKeyboard()}
 
-function modifier(b){b.classList.toggle('selected');
-b.setAttribute('aria-pressed',b.classList.contains('selected'))}
-function key(k){const mods=[...document.querySelectorAll('#modifiers .selected')].map(b=>b.textContent);
-notice('Demo key: '+[...mods,k].join(' + '));
-document.querySelectorAll('#modifiers button').forEach(b=>{b.classList.remove('selected');
-b.setAttribute('aria-pressed','false')})}
-['Esc','Tab','Enter','Backspace','Home','End','PgUp','PgDn','Delete',...Array.from({length:12},(_,i)=>'F'+(i+1))].forEach(t=>{const b=document.createElement('button');
-b.textContent=t;
-b.onclick=()=>key(t);
-$('extras').append(b)});
+function modifier(name) {
+  selectedModifiers.has(name) ? selectedModifiers.delete(name) : selectedModifiers.add(name);
+  syncModifiers();
+}
 
-['qwertyuiop','asdfghjkl','zxcvbnm'].forEach((s,i)=>[...s].forEach(t=>{const b=document.createElement('button');
-b.textContent=t;
-b.onclick=()=>key(t);
-$('ime'+(i+1)).append(b)}));
+function syncModifiers() {
+  document.querySelectorAll('[data-modifier]').forEach(button => {
+    const selected = selectedModifiers.has(button.dataset.modifier);
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', selected);
+  });
+}
 
-let activeArrow=null,heldModifiers=[];
+function key(name, fixedModifiers = []) {
+  const modifiers = [...new Set([...selectedModifiers, ...fixedModifiers])];
+  notice('Demo key: ' + [...modifiers, name].join(' + '));
+  selectedModifiers.clear();
+  syncModifiers();
+}
 
-function stopRepeat(){clearTimeout(repeatDelay);
-clearInterval(repeatTimer);
-activeArrow=null}document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{stopRepeat();
-activeArrow=b;
-heldModifiers=[...document.querySelectorAll('#modifiers .selected')].map(v=>v.textContent);
-keyCount=0;
-const pulse=()=>{keyCount++;
-notice('Demo: '+[...heldModifiers,b.dataset.key].join(' + ')+' × '+keyCount);
-document.querySelectorAll('#modifiers button').forEach(v=>v.classList.remove('selected'))}
-;
-pulse();
-repeatDelay=setTimeout(()=>repeatTimer=setInterval(pulse,45),400);
-e.preventDefault()});
-b.addEventListener('pointerleave',stopRepeat);
-b.addEventListener('click',e=>{if(e.detail===0)key(b.dataset.key)})});
-window.addEventListener('pointerup',stopRepeat);
-window.addEventListener('pointercancel',stopRepeat);
-window.addEventListener('blur',stopRepeat);
-document.addEventListener('visibilitychange',stopRepeat);
+function makeRemoteKey(name, compact = false, fixedModifiers = []) {
+  const button = document.createElement('button');
+  const arrows = {Left: ['180deg', 'icon-arrow'], Up: ['0deg', 'icon-up'], Down: ['180deg', 'icon-up'], Right: ['0deg', 'icon-arrow']};
+  const cap = document.createElement('span');
+  cap.className = compact ? 'cap' : '';
+  if (arrows[name]) {
+    cap.innerHTML = '<svg class="icon" style="transform:rotate(' + arrows[name][0] + ')"><use href="#' + arrows[name][1] + '"/></svg>';
+    button.setAttribute('aria-label', name + ' arrow, hold to repeat');
+    if (!compact) attachArrow(button, name);
+  } else {
+    cap.textContent = name;
+    button.onclick = () => key(name, fixedModifiers);
+  }
+  if (['Ctrl', 'Alt', 'Cmd', 'Shift'].includes(name)) {
+    button.dataset.modifier = name;
+    button.setAttribute('aria-label', name + ', applies to next key');
+    button.setAttribute('aria-pressed', selectedModifiers.has(name));
+    button.onclick = () => modifier(name);
+  }
+  button.append(cap);
+  if (compact) attachStripKey(button, name);
+  return button;
+}
+
+const groups = {
+  navigation: ['Esc', 'Tab', 'Enter', 'Backspace', 'Home', 'End', 'PgUp', 'PgDn', 'Left', 'Up', 'Down', 'Right', 'Delete', 'Insert'],
+  function: Array.from({length:12}, (_, i) => 'F' + (i + 1)),
+  shortcuts: [['Copy','C','Cmd'], ['Paste','V','Cmd'], ['Cut','X','Cmd'], ['Select all','A','Cmd'], ['Undo','Z','Cmd'], ['Redo','Z','Cmd','Shift'], ['Save','S','Cmd'], ['Find','F','Cmd'], ['New tab','T','Cmd'], ['Close tab','W','Cmd'], ['Spotlight','Space','Cmd'], ['Switch app','Tab','Cmd']],
+  symbols: ['[', ']', '{', '}', '(', ')', '<', '>', '/', String.fromCharCode(92), '|', '~', '`', '^', '_', ':', ';', '@', '#', '$']
+};
+
+function extendedTab(group) {
+  stopRepeat();
+  document.querySelectorAll('.extended-tabs button').forEach(button => button.setAttribute('aria-selected', button.id === 'tab-' + group));
+  const grid = $('extended-grid');
+  grid.replaceChildren();
+  grid.setAttribute('aria-labelledby', 'tab-' + group);
+  groups[group].forEach(item => {
+    if (Array.isArray(item)) {
+      const [label, name, ...mods] = item;
+      const button = makeRemoteKey(name, false, mods);
+      button.textContent = label;
+      const detail = document.createElement('span');
+      detail.className = 'shortcut-detail';
+      detail.textContent = [...mods, name].join(' + ');
+      button.append(detail);
+      button.setAttribute('aria-label', label + ', ' + detail.textContent);
+      grid.append(button);
+    } else grid.append(makeRemoteKey(item));
+  });
+  syncModifiers();
+  renderKeyboard();
+}
+
+let activeArrow = null, heldModifiers = [], stripGesture = null;
+function stopRepeat() {
+  clearTimeout(repeatDelay);
+  clearInterval(repeatTimer);
+  activeArrow = null;
+  stripGesture = null;
+}
+
+// A strip gesture sends only after a tap or confirmed stationary hold.
+// Horizontal motion wins before either can emit a remote key.
+function attachStripKey(button, name) {
+  const arrow = ['Left', 'Up', 'Down', 'Right'].includes(name);
+  const activate = () => button.dataset.modifier ? modifier(name) : key(name);
+  button.onclick = event => { if (event.detail === 0) activate(); };
+  button.addEventListener('pointerdown', event => {
+    stopRepeat();
+    const strip = $('accessory-keys');
+    stripGesture = {button, x:event.clientX, y:event.clientY, scroll:strip.scrollLeft, moved:false, held:false, modifiers:[...selectedModifiers]};
+    if (arrow) repeatDelay = setTimeout(() => {
+      const gesture = stripGesture;
+      if (!gesture || gesture.moved) return;
+      gesture.held = true;
+      keyCount = 0;
+      const pulse = () => {
+        keyCount++;
+        notice('Demo: ' + [...gesture.modifiers, name].join(' + ') + ' × ' + keyCount);
+        selectedModifiers.clear();
+        syncModifiers();
+      };
+      pulse();
+      repeatTimer = setInterval(pulse, 45);
+    }, 400);
+  });
+  button.addEventListener('pointerup', event => {
+    const gesture = stripGesture;
+    if (gesture?.button === button && !gesture.moved && !gesture.held) activate();
+    stopRepeat();
+    event.preventDefault();
+  });
+}
+
+$('accessory-keys').addEventListener('pointermove', event => {
+  const gesture = stripGesture;
+  if (!gesture) return;
+  const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+  if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+    gesture.moved = true;
+    clearTimeout(repeatDelay);
+    clearInterval(repeatTimer);
+  }
+  if (gesture.moved && event.pointerType === 'mouse') $('accessory-keys').scrollLeft = gesture.scroll - dx;
+});
+$('accessory-keys').addEventListener('pointerleave', stopRepeat);
+$('accessory-keys').addEventListener('scroll', () => {
+  if (stripGesture) {
+    stripGesture.moved = true;
+    clearTimeout(repeatDelay);
+    clearInterval(repeatTimer);
+  }
+});
+
+function attachArrow(button, name) {
+  button.addEventListener('pointerdown', event => {
+    stopRepeat();
+    activeArrow = button;
+    heldModifiers = [...selectedModifiers];
+    keyCount = 0;
+    const pulse = () => {
+      keyCount++;
+      notice('Demo: ' + [...heldModifiers, name].join(' + ') + ' × ' + keyCount);
+      selectedModifiers.clear();
+      syncModifiers();
+    };
+    pulse();
+    repeatDelay = setTimeout(() => repeatTimer = setInterval(pulse, 45), 400);
+    event.preventDefault();
+  });
+  button.addEventListener('pointerleave', stopRepeat);
+  button.addEventListener('click', event => { if (event.detail === 0) key(name); });
+}
+
+['Ctrl','Alt','Cmd','Shift','Left','Up','Down','Right','Esc','Tab','Enter','Backspace','Home','End','PgUp','PgDn','Delete'].forEach(name => $('accessory-keys').append(makeRemoteKey(name, true)));
+['Ctrl','Alt','Cmd','Shift'].forEach(name => $('extended-modifiers').append(makeRemoteKey(name)));
+extendedTab('navigation');
+document.querySelectorAll('.extended-tabs button').forEach((button, index, tabs) => {
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next].focus();
+    extendedTab(tabs[next].id.replace('tab-', ''));
+  });
+});
+['qwertyuiop','asdfghjkl','zxcvbnm'].forEach((row, i) => [...row].forEach(name => {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.onclick = () => key(name);
+  $('ime' + (i + 1)).append(button);
+}));
+window.addEventListener('pointerup', stopRepeat);
+window.addEventListener('pointercancel', stopRepeat);
+window.addEventListener('blur', stopRepeat);
+document.addEventListener('visibilitychange', stopRepeat);
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('.sheet[style*="display: block"]'))closePanel();
+else if(kb && keyboardPanel === 'extended')setKeyboardPanel('typing');
 else if(kb)toggleKeyboard()}if(e.key==='Tab'){const panel=[...document.querySelectorAll('.sheet')].find(x=>x.style.display==='block');
 if(panel){const all=[...panel.querySelectorAll('button,input,select')].filter(x=>!x.disabled&&x.offsetParent!==null);
 if(e.shiftKey&&document.activeElement===all[0]){e.preventDefault();
